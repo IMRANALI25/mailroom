@@ -118,3 +118,13 @@ counts code points and the emoji is two of them (U+1F44D + U+1F3FD).
 My decision: **length counts what Python's `len()` counts.** The rule stays
 measurable in code; "what a reader sees" is a judgment call we do not encode.
 I want proof in Python first, then the decision as a test and a rule.
+
+## Step 8 — One file per job
+
+mailroom.py is long now. Splitting it into a package under `src/mailroom`,
+one module per job: subscribers, dates, issues, checks, commands.
+
+Prediction: **no test breaks** — the behavior is the same, so only the way
+tests find the code changes. The counts, the dates and the checks stay where
+they were logically; `uv run mailroom` becomes the command. Only the commands
+module prints.

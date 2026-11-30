@@ -1,0 +1,61 @@
+"""The mailroom command line. The only module that prints."""
+
+import argparse
+import datetime as dt
+import sys
+from pathlib import Path
+
+from mailroom import checks, dates, subscribers
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        prog="mailroom",
+        description="Mailroom: Kettlebird Tea's Steep Club newsletter tool.",
+    )
+    parser.add_argument("command", choices=["subscribers", "next-send", "check"])
+    parser.add_argument("file", nargs="?", default=None, help="the issue file, for check")
+    parser.add_argument("--since-days", type=int, default=None)
+    parser.add_argument("--since", type=str, default=None, help="an exact date, e.g. 2026-10-01")
+    parser.add_argument(
+        "--run-date",
+        type=str,
+        default=None,
+        help="the date this run happens, e.g. 2026-11-20. Default: today.",
+    )
+    args = parser.parse_args()
+
+    # Only the command line reads today's date.
+    if args.run_date is None:
+        run_date = dt.date.today()
+    else:
+        run_date = dates.parse_date(args.run_date)
+
+    if args.command == "subscribers":
+        rows = subscribers.read_subscribers()
+        print(f"Total subscribers: {subscribers.total(rows)}")
+        for group, count in subscribers.count_by_group(rows).items():
+            print(f"{group}: {count}")
+        if args.since_days is not None:
+            start = run_date - dt.timedelta(days=args.since_days)
+            new = dates.joined_in_last_days(rows, args.since_days, run_date)
+            print(f"Joined in the last {args.since_days} days (since {start}): {len(new)}")
+        if args.since is not None:
+            new = dates.joined_since(rows, dates.parse_date(args.since))
+            print(f"Joined since {args.since}: {len(new)}")
+    elif args.command == "next-send":
+        print(f"Next send: {dates.next_send(run_date)}")
+    elif args.command == "check":
+        if args.file is None:
+            parser.error("check needs an issue file")
+        problems = checks.check_issue(Path(args.file).read_text(encoding="utf-8"))
+        if problems:
+            for problem in problems:
+                print(problem)
+            sys.exit(1)
+        print("OK")
+        sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()
