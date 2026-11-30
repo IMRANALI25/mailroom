@@ -128,3 +128,16 @@ Prediction: **no test breaks** — the behavior is the same, so only the way
 tests find the code changes. The counts, the dates and the checks stay where
 they were logically; `uv run mailroom` becomes the command. Only the commands
 module prints.
+
+## Step 9 — A date that was really text
+
+A teammate passes the run date as the text "2026-11-20" instead of a date.
+
+My answer first: **crash beats a wrong answer.** A crash is loud and points at
+the line; a wrong answer is quiet and ships.
+
+Prediction: calling `joined_in_last_days` with the text makes Python raise a
+`TypeError` when it subtracts (`date - str`), but only when that line runs.
+Pyright should name the mistake **before** the code runs, at the call. I want
+the mistake shown first, then type hints everywhere and pyright, and the call
+fixed — not the hint.
