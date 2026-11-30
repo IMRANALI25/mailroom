@@ -49,3 +49,16 @@ run date is the first Monday of the **next** month:
 
 I expect the run date to be passed in with `--run-date`, and only the command
 line to read today's date — never the logic.
+
+## Step 3 — The 30th of February
+
+Someone retypes Jonas Berg's `joined_on` as `2026-02-30`. That day does not exist.
+
+My prediction: **Mailroom will crash**. The last line of the error will say
+`ValueError: day is out of range for month`, and going up the traceback it will
+name **our** function that parses the joined_on text — `parse_date` in
+`mailroom.py`, called from `joined_in_last_days`. The error will **not** say
+which CSV row it was: Python only knows the text it was handed.
+
+(Modify) Renaming the column `joined_on` to `joined` should crash with a
+`KeyError: 'joined_on'`, again inside our reading code.
