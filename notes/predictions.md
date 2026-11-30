@@ -72,3 +72,21 @@ Prediction: **9 tests** after the move — six for subscribers (total, per-group
 consent, last-30-days, the inclusive edge, joined-since-an-exact-date) and
 three for dates (next send after 2026-11-20, 2026-12-07, 2026-12-31).
 checks.py is deleted; every old assert survives as a test with the same answer.
+
+## Step 5 — Is this subject line OK?
+
+Rule 1 from docs/email-rules.md: a subject of 50 characters or fewer.
+`check_subject(issue_text)` returns a list of problems, empty when fine.
+My six cases, each with its expected answer — answers only I decide:
+
+| # | subject | expected |
+|---|---------|----------|
+| 1 | "The Steep Club opens Monday" | no problems |
+| 2 | "Your Steep Club box ships on Monday with new teas." (exactly 50) | no problems |
+| 3 | "Your Steep Club box ships on Monday with fresh teas" (51) | one problem: too long |
+| 4 | "" (empty) | one problem: empty |
+| 5 | "   " (spaces only) | one problem: empty |
+| 6 | no Subject line at all | one problem: missing |
+
+Tests first; my answers never change. If Claude thinks one is wrong, it must
+stop and tell me.
