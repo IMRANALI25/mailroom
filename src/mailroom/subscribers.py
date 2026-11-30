@@ -1,9 +1,12 @@
-"""Reading and counting the subscribers. A subscriber is a thing, not a row."""
+"""Reading and counting the subscribers. The model checks each field's shape."""
 
 import csv
 import datetime as dt
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, EmailStr, Field, ValidationError
 
 from mailroom import dates
 
@@ -12,28 +15,49 @@ GROUPS = ("steep-club", "waitlist", "gift-buyers")
 
 
 @dataclass
-class Subscriber:
+class RowProblem:
+    """One row the model refused: where it is, which field, why."""
+
+    row: int
+    field: str
+    reason: str
+
+
+class Subscriber(BaseModel):
+    """A subscriber. The model checks the shape of every field."""
+
     first_name: str
     last_name: str
-    email: str
-    group: str
+    email: EmailStr
+    group: Literal["steep-club", "waitlist", "gift-buyers"]
     joined_on: dt.date
-    consent: str
+    consent: str = Field(min_length=1)
 
     @classmethod
     def from_row(cls, row: dict[str, str]) -> "Subscriber":
-        return cls(
-            first_name=row["first_name"],
-            last_name=row["last_name"],
-            email=row["email"],
-            group=row["group"],
-            joined_on=dates.parse_date(row["joined_on"]),
-            consent=row["consent"],
-        )
+        return cls.model_validate(row)
 
     @property
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}"
+
+
+def review_rows(path: Path) -> tuple[list[Subscriber], list[RowProblem]]:
+    """Read a signup file through the model: accepted subscribers and problems.
+
+    Row numbers count data rows — the first row under the header is row 1.
+    """
+    accepted: list[Subscriber] = []
+    problems: list[RowProblem] = []
+    with open(path, encoding="utf-8", newline="") as file:
+        for number, row in enumerate(csv.DictReader(file), start=1):
+            try:
+                accepted.append(Subscriber.from_row(row))
+            except ValidationError as error:
+                for one in error.errors():
+                    field = one["loc"][0] if one["loc"] else "row"
+                    problems.append(RowProblem(number, str(field), one["msg"]))
+    return accepted, problems
 
 
 def read_subscribers(path: Path = DATA_FILE) -> list[Subscriber]:

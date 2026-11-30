@@ -12,8 +12,14 @@ def test_a_text_run_date_is_refused_before_running() -> None:
     run_date="2026-11-20"). The fix is the call, not the hint: hand over a
     real date, parsed once at the edge (the command line).
     """
-    subscribers = [Subscriber("Maya", "Lund", "maya.lund@example.com", "waitlist",
-                               dt.date(2026, 11, 1), "yes")]
+    subscribers = [Subscriber(
+        first_name="Maya",
+        last_name="Lund",
+        email="maya.lund@example.com",
+        group="waitlist",
+        joined_on=dt.date(2026, 11, 1),
+        consent="yes",
+    )]
     run_date = dt.date.fromisoformat("2026-11-20")
     new = joined_in_last_days(subscribers, days=30, run_date=run_date)
     assert len(new) == 1

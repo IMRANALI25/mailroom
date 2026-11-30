@@ -13,8 +13,12 @@ def main() -> None:
         prog="mailroom",
         description="Mailroom: Kettlebird Tea's Steep Club newsletter tool.",
     )
-    parser.add_argument("command", choices=["subscribers", "next-send", "check"])
-    parser.add_argument("file", nargs="?", default=None, help="the issue file, for check")
+    parser.add_argument(
+        "command", choices=["subscribers", "next-send", "check", "import"]
+    )
+    parser.add_argument(
+        "file", nargs="?", default=None, help="the file to read: an issue for check, signups for import"
+    )
     parser.add_argument("--since-days", type=int, default=None)
     parser.add_argument("--since", type=str, default=None, help="an exact date, e.g. 2026-10-01")
     parser.add_argument(
@@ -54,6 +58,16 @@ def main() -> None:
                 print(problem)
             sys.exit(1)
         print("OK")
+        sys.exit(0)
+    elif args.command == "import":
+        if args.file is None:
+            parser.error("import needs a signup file")
+        accepted, problems = subscribers.review_rows(Path(args.file))
+        for subscriber in accepted:
+            print(f"accepted - {subscriber.full_name} <{subscriber.email}>")
+        for problem in problems:
+            print(f"rejected - row {problem.row}, {problem.field}: {problem.reason}")
+        print(f"{len(accepted)} accepted, {len(problems)} rejected")
         sys.exit(0)
 
 

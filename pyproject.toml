@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Mailroom: a small command-line tool for Kettlebird Tea's Steep Club newsletter."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic[email]>=2.7",
+]
 
 [project.scripts]
 mailroom = "mailroom.commands:main"
