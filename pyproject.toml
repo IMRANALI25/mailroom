@@ -10,10 +10,14 @@ dependencies = []
 mailroom = "mailroom.commands:main"
 
 [dependency-groups]
-dev = ["pytest>=8.2"]
+dev = ["pytest>=8.2", "pyright>=1.1.405"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "standard"
 
 [build-system]
 requires = ["hatchling"]

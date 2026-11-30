@@ -1,13 +1,18 @@
-"""Break it: what happens when the run date arrives as text?"""
+"""The text-for-a-date mistake, caught before the code runs."""
 
 import datetime as dt
 
 from mailroom import joined_in_last_days
 
 
-def test_run_date_as_text() -> None:
+def test_a_text_run_date_is_refused_before_running() -> None:
+    """Pyright refuses this call, so the mistake never reaches the line.
+
+    The teammate's call was: joined_in_last_days(rows, days=30,
+    run_date="2026-11-20"). The fix is the call, not the hint: hand over a
+    real date, parsed once at the edge (the command line).
+    """
     rows = [{"joined_on": "2026-11-01"}]
-    # A teammate passes the date as text. Run it and see what happens.
-    new = joined_in_last_days(rows, days=30, run_date="2026-11-20")
+    run_date = dt.date.fromisoformat("2026-11-20")
+    new = joined_in_last_days(rows, days=30, run_date=run_date)
     assert len(new) == 1
-    assert dt.date.fromisoformat("2026-11-20")
