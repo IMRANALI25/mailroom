@@ -5,6 +5,7 @@ from mailroom.dates import next_send, parse_date
 from mailroom.issues import Issue, parse_issue
 from mailroom.subscribers import (
     RowProblem,
+    StopError,
     Subscriber,
     count_by_group,
     count_consent,
@@ -18,6 +19,7 @@ from mailroom.subscribers import (
 __all__ = [
     "Issue",
     "RowProblem",
+    "StopError",
     "Subscriber",
     "check_issue",
     "check_parsed_issue",

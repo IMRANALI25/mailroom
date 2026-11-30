@@ -13,6 +13,11 @@ from mailroom import dates
 DATA_FILE = Path("data/subscribers.csv")
 GROUPS = ("steep-club", "waitlist", "gift-buyers")
 OUR_DOMAINS = ("example.com", "resend.dev")
+COLUMNS = ("first_name", "last_name", "email", "group", "joined_on", "consent")
+
+
+class StopError(Exception):
+    """A mistake that stops everything: one plain sentence, exit 2."""
 
 
 @dataclass
@@ -59,30 +64,44 @@ def meaning_problems(subscriber: Subscriber, run_date: dt.date) -> list[RowProbl
 
 
 def review_rows(
-    path: Path, run_date: dt.date | None = None
+    path: Path, run_date: dt.date | None = None, strict: bool = False
 ) -> tuple[list[Subscriber], list[RowProblem]]:
     """Read a signup file through the model, then through our own rules.
 
     Row numbers count data rows — the first row under the header is row 1.
     Without a run date only the model's shape check runs; with one, the
     meaning rules run too (the run date is passed in, never read here).
+    A missing file or wrong columns stops everything; strict stops at the
+    first row problem.
     """
+    if not path.exists():
+        raise StopError(f"{path} does not exist")
     accepted: list[Subscriber] = []
     problems: list[RowProblem] = []
     with open(path, encoding="utf-8", newline="") as file:
-        for number, row in enumerate(csv.DictReader(file), start=1):
+        reader = csv.DictReader(file)
+        missing = [column for column in COLUMNS if column not in (reader.fieldnames or [])]
+        if missing:
+            raise StopError(
+                f"expected the columns {', '.join(COLUMNS)}, but {', '.join(missing)} is missing"
+            )
+        for number, row in enumerate(reader, start=1):
             try:
                 subscriber = Subscriber.from_row(row)
             except ValidationError as error:
                 for one in error.errors():
                     field = one["loc"][0] if one["loc"] else "row"
                     problems.append(RowProblem(number, str(field), one["msg"]))
+                if strict:
+                    break
                 continue
             row_problems = (
                 meaning_problems(subscriber, run_date) if run_date is not None else []
             )
             for problem in row_problems:
                 problems.append(RowProblem(number, problem.field, problem.reason))
+            if strict and row_problems:
+                break
             if not row_problems:
                 accepted.append(subscriber)
     return accepted, problems
