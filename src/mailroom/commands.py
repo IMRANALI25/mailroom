@@ -1,8 +1,10 @@
 """The mailroom command line. The only module that prints."""
 
 import argparse
+import asyncio
 import datetime as dt
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -29,6 +31,12 @@ def main() -> None:
     )
     parser.add_argument(
         "--to", type=str, default=None, help="recipient for send-one, e.g. delivered@resend.dev"
+    )
+    parser.add_argument(
+        "--latency", type=float, default=None, help="a wait before each request, in seconds"
+    )
+    parser.add_argument(
+        "--at-once", type=int, default=None, help="send at most this many at a time"
     )
     parser.add_argument("--since-days", type=int, default=None)
     parser.add_argument("--since", type=str, default=None, help="an exact date, e.g. 2026-10-01")
@@ -97,8 +105,6 @@ def main() -> None:
             sys.exit(0)
         if args.file is None:
             parser.error("send needs an issue file")
-        if not args.dry_run:
-            parser.error("only --dry-run is implemented so far")
         issue_text = Path(args.file).read_text(encoding="utf-8")
         send_plan, plan_problems = plan.make_plan(
             issue_text, subscribers.read_subscribers(), run_date
@@ -107,12 +113,42 @@ def main() -> None:
             for problem in plan_problems:
                 print(problem)
             sys.exit(1)
-        plan.PLAN_FILE.parent.mkdir(parents=True, exist_ok=True)
-        plan.PLAN_FILE.write_text(send_plan.model_dump_json(indent=2) + "\n", encoding="utf-8")
-        print(
-            f"Plan written to {plan.PLAN_FILE}: {len(send_plan.entries)} entries "
-            f"for {send_plan.run_date}"
-        )
+        if args.dry_run:
+            plan.PLAN_FILE.parent.mkdir(parents=True, exist_ok=True)
+            plan.PLAN_FILE.write_text(
+                send_plan.model_dump_json(indent=2) + "\n", encoding="utf-8"
+            )
+            print(
+                f"Plan written to {plan.PLAN_FILE}: {len(send_plan.entries)} entries "
+                f"for {send_plan.run_date}"
+            )
+            sys.exit(0)
+        server = sending.MailServer.from_env()
+        started = time.monotonic()
+
+        async def run() -> list[str]:
+            async with httpx.AsyncClient(base_url=server.url) as client:
+                return await sending.send_plan(
+                    server,
+                    client,
+                    send_plan.entries,
+                    latency=args.latency or 0.0,
+                    at_once=args.at_once or 0,
+                )
+
+        try:
+            email_ids = asyncio.run(run())
+        except sending.Refused as error:
+            print(error)
+            sys.exit(2)
+        except httpx.ConnectError:
+            print(sending.no_connection_message(server.url))
+            sys.exit(2)
+        except sending.SendError as error:
+            print(error)
+            sys.exit(1)
+        took = time.monotonic() - started
+        print(f"sent {len(email_ids)} emails in {took:.1f}s")
         sys.exit(0)
     elif args.command == "send-one":
         if args.file is None:

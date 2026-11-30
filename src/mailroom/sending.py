@@ -1,10 +1,13 @@
 """Sending one email to the practice mail server. Guards before requests."""
 
+import asyncio
 import os
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
 import httpx
+
+from mailroom.plan import PlanEntry
 
 FROM_ADDRESS = "onboarding@resend.dev"
 OUR_DOMAINS = ("example.com", "resend.dev")
@@ -95,3 +98,55 @@ def email_status(client: httpx.Client, email_id: str) -> tuple[int, str]:
         raise server_said(response)
     body = response.json()
     return response.status_code, body.get("status", "")
+
+
+async def send_one_async(
+    server: MailServer,
+    client: httpx.AsyncClient,
+    to: str,
+    subject: str,
+    text: str,
+    latency: float = 0.0,
+) -> tuple[int, str]:
+    """POST one email, after a wait that stands in for the internet."""
+    require_localhost(str(client.base_url) or server.url)
+    require_our_recipient(to)
+    if latency > 0:
+        await asyncio.sleep(latency)
+    response = await client.post(
+        "/emails",
+        json={"from": FROM_ADDRESS, "to": to, "subject": subject, "text": text},
+        headers={"Authorization": f"Bearer {server.key}"},
+    )
+    if response.status_code >= 400:
+        raise server_said(response)
+    return response.status_code, response.json().get("id", "")
+
+
+async def send_plan(
+    server: MailServer,
+    client: httpx.AsyncClient,
+    entries: list[PlanEntry],
+    latency: float = 0.0,
+    at_once: int = 0,
+) -> list[str]:
+    """Send every entry, one by one or at most `at_once` at a time.
+
+    The results come back in the plan's order, whoever finishes first.
+    """
+
+    async def one(entry: PlanEntry) -> str:
+        _status, email_id = await send_one_async(
+            server, client, entry.to, entry.subject, entry.text, latency
+        )
+        return email_id
+
+    if at_once <= 0:
+        return [await one(entry) for entry in entries]
+    semaphore = asyncio.Semaphore(at_once)
+
+    async def limited(entry: PlanEntry) -> str:
+        async with semaphore:
+            return await one(entry)
+
+    return list(await asyncio.gather(*(limited(entry) for entry in entries)))
