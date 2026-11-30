@@ -294,6 +294,29 @@ GET prints the server's status for that email. `sara.ali@gmail.com` is
 refused with one sentence and **no request at all**, and
 `RESEND_API_URL=https://api.resend.com` is refused the same way.
 
+## Step 16 — When the server says no
+
+My predictions, before breaking anything — the status for:
+
+- **a request without a subject: 422.** The email is well-formed HTTP but
+  invalid mail; 4xx means "you made the mistake", and 422 is "unprocessable".
+  The body should carry the server's explanation — I will show **its
+  message field**. A 4xx is never retried: the request is wrong, and sending
+  the same wrong thing again cannot help.
+- **an id that does not exist: 404** — no such email.
+- **the server switched off: no status at all.** Nothing answers on the
+  port, so there is no response to read a code from — Python raises a
+  connection error instead. The message should say the practice server is
+  not running and how to start it: `npx emulate@0.12.3 start --service resend`.
+
+And (Modify) a **401** from the real service: the key was not accepted —
+check RESEND_API_KEY. Also 4xx, also never retried.
+
+My exit-code decision: the server saying no (422, 404, 401) is a **report** —
+print its message, exit 1. A dead server stops everything — one sentence
+with the start hint, exit 2.
+
+
 
 
 
