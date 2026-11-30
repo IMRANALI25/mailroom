@@ -268,6 +268,33 @@ My predictions for `mailroom send issues/issue-01.md --dry-run
   email, run_date a real date) and checks the rules again — a subject I edit
   to 60 characters is **caught**: `subject: too long (60 > 50)`, exit 1
 
+## Step 15 — Send one email
+
+My decision, before running anything — what the server sends back for a good
+email: **status 200**, and a JSON body with the new email's **id** at the top
+level (`{"id": "...", ...}`). A follow-up **GET /emails/{id}** returns the
+email with a **status** field — I guess `"sent"`, maybe `"delivered"` once
+the practice server delivers it. If the id turns out to be nested somewhere,
+the run will show it; this section stays as written.
+
+The request I decided: **POST /emails** with the JSON body
+`from` = onboarding@resend.dev, `to`, `subject`, `text`, and the key in an
+**Authorization: Bearer** header — the key travels in the header, never in
+the address. The server's address and the key come from **RESEND_API_URL**
+(default http://localhost:4000) and **RESEND_API_KEY** (default re_practice).
+
+Two guards, both before any request leaves:
+
+- refuse unless the address is **localhost**
+- refuse any recipient not at **@example.com or @resend.dev**
+
+For `mailroom send-one issues/issue-01.md --to delivered@resend.dev`
+I predict: the guards pass, one POST, `status 200, id ...` printed, then the
+GET prints the server's status for that email. `sara.ali@gmail.com` is
+refused with one sentence and **no request at all**, and
+`RESEND_API_URL=https://api.resend.com` is refused the same way.
+
+
 
 
 
