@@ -383,3 +383,22 @@ My decision on failures: an entry whose status is not delivered is a
 failure, and the report names its recipient. Per-group counts join each
 recipient back to data/subscribers.csv by email.
 
+## Step 20 - Evidence, not "done"
+
+The new rule: the preview must not repeat the subject. My decision on the
+three layers, before any code:
+
+- **the tests catch**: a preview whose text is exactly the subject's text -
+  same string, same words, same order. That is what "repeat" means in code,
+  so that is what the rule checks.
+- **the type checker catches**: nothing. Subject and preview are both just
+  text; the rule is about their content, not their types.
+- **only a person catches**: a preview that repeats the subject in other
+  words - a paraphrase. No measured rule can call that honestly; it needs
+  a reader. That is why the reviewer layer exists.
+
+My prediction: issue-01 (preview 86 characters, nothing like its subject)
+still has no problems; a fixture whose preview equals its subject gains
+exactly one problem, and the PR template (What changed / Why / Evidence /
+Risk) carries the real pytest, pyright and mailroom check output.
+
