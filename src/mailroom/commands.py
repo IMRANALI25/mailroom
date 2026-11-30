@@ -62,7 +62,7 @@ def main() -> None:
     elif args.command == "import":
         if args.file is None:
             parser.error("import needs a signup file")
-        accepted, problems = subscribers.review_rows(Path(args.file))
+        accepted, problems = subscribers.review_rows(Path(args.file), run_date=run_date)
         for subscriber in accepted:
             print(f"accepted - {subscriber.full_name} <{subscriber.email}>")
         for problem in problems:

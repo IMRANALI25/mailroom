@@ -12,6 +12,7 @@ from mailroom import dates
 
 DATA_FILE = Path("data/subscribers.csv")
 GROUPS = ("steep-club", "waitlist", "gift-buyers")
+OUR_DOMAINS = ("example.com", "resend.dev")
 
 
 @dataclass
@@ -42,21 +43,48 @@ class Subscriber(BaseModel):
         return f"{self.first_name} {self.last_name}"
 
 
-def review_rows(path: Path) -> tuple[list[Subscriber], list[RowProblem]]:
-    """Read a signup file through the model: accepted subscribers and problems.
+def meaning_problems(subscriber: Subscriber, run_date: dt.date) -> list[RowProblem]:
+    """Our own rules. The model checks the shape; these check the meaning."""
+    problems: list[RowProblem] = []
+    domain = subscriber.email.rsplit("@", 1)[1]
+    if domain not in OUR_DOMAINS:
+        problems.append(
+            RowProblem(0, "email", f"email domain {domain} is not ours (only {', '.join(OUR_DOMAINS)})")
+        )
+    if subscriber.joined_on > run_date:
+        problems.append(
+            RowProblem(0, "joined_on", f"joined_on {subscriber.joined_on} is after the run date {run_date}")
+        )
+    return problems
+
+
+def review_rows(
+    path: Path, run_date: dt.date | None = None
+) -> tuple[list[Subscriber], list[RowProblem]]:
+    """Read a signup file through the model, then through our own rules.
 
     Row numbers count data rows — the first row under the header is row 1.
+    Without a run date only the model's shape check runs; with one, the
+    meaning rules run too (the run date is passed in, never read here).
     """
     accepted: list[Subscriber] = []
     problems: list[RowProblem] = []
     with open(path, encoding="utf-8", newline="") as file:
         for number, row in enumerate(csv.DictReader(file), start=1):
             try:
-                accepted.append(Subscriber.from_row(row))
+                subscriber = Subscriber.from_row(row)
             except ValidationError as error:
                 for one in error.errors():
                     field = one["loc"][0] if one["loc"] else "row"
                     problems.append(RowProblem(number, str(field), one["msg"]))
+                continue
+            row_problems = (
+                meaning_problems(subscriber, run_date) if run_date is not None else []
+            )
+            for problem in row_problems:
+                problems.append(RowProblem(number, problem.field, problem.reason))
+            if not row_problems:
+                accepted.append(subscriber)
     return accepted, problems
 
 
