@@ -8,8 +8,8 @@ ISSUE_01 = (Path(__file__).resolve().parents[1] / "issues" / "issue-01.md").read
     encoding="utf-8"
 )
 
-# A 91-character preview, one character over the limit of 90.
-LONG_PREVIEW = "Preview: " + "p" * 82
+# A 91-character preview value, one character over the limit of 90.
+LONG_PREVIEW = "Preview: " + "p" * 91
 
 
 def test_issue_01_follows_every_rule() -> None:
@@ -18,7 +18,7 @@ def test_issue_01_follows_every_rule() -> None:
 
 def test_a_91_character_preview_is_a_problem() -> None:
     text = "Subject: hi\n" + LONG_PREVIEW + "\n\nHi {{first_name}},\n\n[text](https://a.example)\n\nUnsubscribe: x\n"
-    assert len(LONG_PREVIEW) == 91
+    assert len(LONG_PREVIEW) - len("Preview: ") == 91
     problems = check_issue(text)
     assert len(problems) == 1
     assert "preview" in problems[0]
