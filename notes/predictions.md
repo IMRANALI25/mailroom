@@ -170,3 +170,36 @@ My predictions for `data/new-signups.csv` (8 rows), from reading it by hand:
 `mailroom import <file>` prints each row as accepted or rejected, with the
 reason. The model replaces the Subscriber dataclass; the shape of each field
 is its job.
+
+## Step 12 — What a schema lets through
+
+The model accepted two rows that are still wrong **for us**: Sara is at
+gmail.com (a real person's mail domain — our rule says never a real person's
+email), and Tom joined on 2026-12-01, **after** the run date. A signup cannot
+join in the future.
+
+My decision, before running anything — which rule can live inside the model?
+
+- **The date rule cannot.** The model is a fixed shape, but the run date comes
+  from outside, different every run. Putting it inside the model would force
+  the model to read today's date — exactly what our rules forbid. The run
+  date is passed in, so the rule that needs it lives in our own rules.
+- **The domain rule could** (it is constant), but I keep it out too. Whether
+  @example.com is "ours" is a business decision, not a field shape — it might
+  change (a kettlebird.example address, a new practice domain). Our meaning
+  rules keep those decisions in one place, and the model stays generic.
+
+So: **the model checks the shape. Our own rules check the meaning.**
+
+Predictions for `mailroom import data/new-signups.csv --run-date 2026-11-20`
+(file order, as in step 11: 1 Maria, 2 Sara, 3 Tom, 4 Ines, 5 Omar, 6 Lena,
+7 Kofi, 8 Hana):
+
+- **accepted: Maria (1), Ines (4) only**
+- **rejected: Sara (2)** — email domain is not ours (only @example.com or
+  @resend.dev), field: email
+- **rejected: Tom (3)** — joined_on 2026-12-01 is after the run date
+  2026-11-20, field: joined_on
+- Omar (5), Lena (6), Kofi (7), Hana (8): still rejected by shape, as before
+
+
