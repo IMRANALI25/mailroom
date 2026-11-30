@@ -14,6 +14,9 @@ mailroom = "mailroom.commands:main"
 
 [dependency-groups]
 dev = ["pytest>=8.2", "pyright>=1.1.405"]
+resend = [
+    "resend>=2.56.2",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

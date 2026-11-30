@@ -134,6 +134,7 @@ def main() -> None:
                     send_plan.entries,
                     latency=args.latency or 0.0,
                     at_once=args.at_once or 0,
+                    log=lambda entry: print(f"retry {entry[0]}: waiting {entry[1]}s"),
                 )
 
         try:
@@ -166,8 +167,14 @@ def main() -> None:
         text = plan.entry_text(issue, first_name)
         with httpx.Client(base_url=server.url) as client:
             try:
-                status, email_id = sending.send_one(
-                    server, client, args.to, issue.subject or "", text
+                status, email_id = sending.send_one_with_retry(
+                    server,
+                    client,
+                    args.to,
+                    issue.subject or "",
+                    text,
+                    key=sending.idempotency_key(issue.subject or "", args.to),
+                    log=lambda entry: print(f"retry {entry[0]}: waiting {entry[1]}s"),
                 )
             except sending.Refused as error:
                 print(error)

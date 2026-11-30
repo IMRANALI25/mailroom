@@ -43,7 +43,7 @@ def send(client: httpx.Client, log: list, key: str = "key-1") -> tuple:
         to="delivered@resend.dev",
         subject="s",
         text="t",
-        idempotency_key=key,
+        key=key,
         waits=(0.001, 0.002),
         log=log.append,
     )

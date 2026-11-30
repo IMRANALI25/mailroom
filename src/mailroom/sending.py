@@ -1,7 +1,9 @@
 """Sending one email to the practice mail server. Guards before requests."""
 
 import asyncio
+import hashlib
 import os
+import time
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
@@ -11,6 +13,10 @@ from mailroom.plan import PlanEntry
 
 FROM_ADDRESS = "onboarding@resend.dev"
 OUR_DOMAINS = ("example.com", "resend.dev")
+
+# The retry: at most 3 tries, waits growing 0.5 s then 1.0 s.
+DEFAULT_WAITS = (0.5, 1.0)
+RETRYABLE_EXCEPTIONS = (httpx.ConnectError, httpx.TimeoutException)
 
 
 class Refused(Exception):
@@ -100,6 +106,59 @@ def email_status(client: httpx.Client, email_id: str) -> tuple[int, str]:
     return response.status_code, body.get("status", "")
 
 
+def idempotency_key(issue_subject: str, to: str) -> str:
+    """The same email maps to the same key, so a retry cannot send twice."""
+    digest = hashlib.sha256(f"{issue_subject}|{to}".encode("utf-8")).hexdigest()
+    return digest[:32]
+
+
+def _retryable(response: httpx.Response) -> bool:
+    """Only what can succeed later: a 429 or a 5xx. Never a 4xx."""
+    return response.status_code == 429 or response.status_code >= 500
+
+
+def _log_retry(log, attempt: int, waits: tuple[float, ...]) -> None:
+    if log is not None:
+        log((attempt + 1, waits[attempt]))
+
+
+def send_one_with_retry(
+    server: MailServer,
+    client: httpx.Client,
+    to: str,
+    subject: str,
+    text: str,
+    key: str,
+    waits: tuple[float, ...] = DEFAULT_WAITS,
+    log=None,
+) -> tuple[int, str]:
+    """POST one email. A 4xx fails at once; the retryable kinds get 3 tries."""
+    for attempt in range(len(waits) + 1):
+        try:
+            response = client.post(
+                "/emails",
+                json={"from": FROM_ADDRESS, "to": to, "subject": subject, "text": text},
+                headers={
+                    "Authorization": f"Bearer {server.key}",
+                    "Idempotency-Key": key,
+                },
+            )
+        except RETRYABLE_EXCEPTIONS:
+            if attempt == len(waits):
+                raise
+            _log_retry(log, attempt, waits)
+            time.sleep(waits[attempt])
+            continue
+        if response.status_code >= 400:
+            if not _retryable(response) or attempt == len(waits):
+                raise server_said(response)
+            _log_retry(log, attempt, waits)
+            time.sleep(waits[attempt])
+            continue
+        return response.status_code, response.json().get("id", "")
+    raise SendError("the server never answered")  # pragma: no cover - loop always returns
+
+
 async def send_one_async(
     server: MailServer,
     client: httpx.AsyncClient,
@@ -107,20 +166,44 @@ async def send_one_async(
     subject: str,
     text: str,
     latency: float = 0.0,
+    key: str | None = None,
+    waits: tuple[float, ...] = DEFAULT_WAITS,
+    log=None,
 ) -> tuple[int, str]:
-    """POST one email, after a wait that stands in for the internet."""
+    """POST one email, after a wait that stands in for the internet.
+
+    Same retry as the sync send: a 4xx fails at once, the retryable kinds
+    get at most 3 tries with growing waits.
+    """
     require_localhost(str(client.base_url) or server.url)
     require_our_recipient(to)
+    headers = {
+        "Authorization": f"Bearer {server.key}",
+        "Idempotency-Key": key or idempotency_key(subject, to),
+    }
     if latency > 0:
         await asyncio.sleep(latency)
-    response = await client.post(
-        "/emails",
-        json={"from": FROM_ADDRESS, "to": to, "subject": subject, "text": text},
-        headers={"Authorization": f"Bearer {server.key}"},
-    )
-    if response.status_code >= 400:
-        raise server_said(response)
-    return response.status_code, response.json().get("id", "")
+    for attempt in range(len(waits) + 1):
+        try:
+            response = await client.post(
+                "/emails",
+                json={"from": FROM_ADDRESS, "to": to, "subject": subject, "text": text},
+                headers=headers,
+            )
+        except RETRYABLE_EXCEPTIONS:
+            if attempt == len(waits):
+                raise
+            _log_retry(log, attempt, waits)
+            await asyncio.sleep(waits[attempt])
+            continue
+        if response.status_code >= 400:
+            if not _retryable(response) or attempt == len(waits):
+                raise server_said(response)
+            _log_retry(log, attempt, waits)
+            await asyncio.sleep(waits[attempt])
+            continue
+        return response.status_code, response.json().get("id", "")
+    raise SendError("the server never answered")  # pragma: no cover - loop always returns
 
 
 async def send_plan(
@@ -129,15 +212,26 @@ async def send_plan(
     entries: list[PlanEntry],
     latency: float = 0.0,
     at_once: int = 0,
+    waits: tuple[float, ...] = DEFAULT_WAITS,
+    log=None,
 ) -> list[str]:
     """Send every entry, one by one or at most `at_once` at a time.
 
-    The results come back in the plan's order, whoever finishes first.
+    Every entry goes with its own idempotency key. The results come back
+    in the plan's order, whoever finishes first.
     """
 
     async def one(entry: PlanEntry) -> str:
         _status, email_id = await send_one_async(
-            server, client, entry.to, entry.subject, entry.text, latency
+            server,
+            client,
+            entry.to,
+            entry.subject,
+            entry.text,
+            latency,
+            key=idempotency_key(entry.subject, entry.to),
+            waits=waits,
+            log=log,
         )
         return email_id
 
