@@ -26,3 +26,26 @@ I opened `data/subscribers.csv` and counted by hand:
 
 I expect `uv run mailroom.py subscribers` to print the total and one line per
 group, and the checks in checks.py to fail first (no functions yet), then pass.
+
+## Step 2 — Who is new, and when do we send?
+
+Run date: **2026-11-20**.
+
+The edge I decided: "the last 30 days" **includes** the day exactly 30 days
+back. 2026-11-20 minus 30 days is 2026-10-21, so someone who joined on
+**2026-10-21 counts** (joined_on >= run_date - 30 days).
+
+Counted by hand: **7 subscribers joined on 2026-10-21 .. 2026-11-20**
+(Priya 10-21, Lucas 10-25, Amara 10-28, Sofia 11-01, Yuki 11-05,
+Elena 11-18, Noah 11-20).
+
+The send goes out on the first Monday of each month, so the next send after a
+run date is the first Monday of the **next** month:
+
+- run date 2026-11-20 → **2026-12-07**
+- run date 2026-12-07 → **2027-01-04** (7 December *is* a send day, so we look
+  at January)
+- run date 2026-12-31 → **2027-01-04**
+
+I expect the run date to be passed in with `--run-date`, and only the command
+line to read today's date — never the logic.
