@@ -402,3 +402,13 @@ still has no problems; a fixture whose preview equals its subject gains
 exactly one problem, and the PR template (What changed / Why / Evidence /
 Risk) carries the real pytest, pyright and mailroom check output.
 
+## Step 21 - Checks that block
+
+The prediction, before opening the break-it pull request: a PR that only
+gives the issue a 56-character subject **will not be mergeable**. The
+workflow runs mailroom check on every issue; the check prints
+`subject (line 1): too long (56 > 50)` and exits 1, so the job named
+`checks` fails, and main is protected so a failing required check blocks
+the merge button. Fixing the subject on the same branch turns the check
+green and the merge unlocks - no person had to look first.
+
