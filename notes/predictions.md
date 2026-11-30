@@ -90,3 +90,18 @@ My six cases, each with its expected answer — answers only I decide:
 
 Tests first; my answers never change. If Claude thinks one is wrong, it must
 stop and tell me.
+
+## Step 6 — The rest of the rules
+
+Two cases per rule (docs/email-rules.md rules 2 to 5), plus the whole-issue
+command. My cases and answers:
+
+- `issues/issue-01.md`: **no problems** (it follows every rule)
+- a preview of 91 characters: **one problem**
+- a body with no `{{first_name}}`: **one problem**
+- two links: **one problem** — my decision: a link starting `http://` still
+  counts as a link
+- no footer and no greeting: **two problems**
+
+And `uv run mailroom.py check <issue file>` prints every problem on its own
+line and exits 1, or prints `OK` and exits 0.
