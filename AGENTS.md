@@ -11,7 +11,7 @@ It reads the subscribers, checks an issue, and sends it to a practice mail serve
 
 ## How I learn
 
-- I am new to Python. I have completed up to 14.9 of https://agentfactory.panaversity.org/building-ai-workers/programming-fundamentals/ and I update this number as I learn.
+- I am new to Python. I have completed up to 15.1 of https://agentfactory.panaversity.org/building-ai-workers/programming-fundamentals/ and I update this number as I learn.
 - Write only with what I have learned. If something new would really help, stop and tell me its name in one line. I decide.
 - When the code uses something new, show me that piece first and ask me to predict what it does. Stay quiet while I guess. Then run it, and explain a line only when I ask.
 
@@ -58,3 +58,5 @@ Retry only what can succeed later, and every send has an idempotency key.
 We send with httpx, not the vendor SDK. The SDK builds the request and maps
 errors, and never retries; the retry, the guards and the limit are ours
 (docs/sdk-vs-httpx.md).
+
+Every change goes on a branch and arrives as a pull request.

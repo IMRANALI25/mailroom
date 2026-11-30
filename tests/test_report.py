@@ -39,7 +39,7 @@ def test_an_undelivered_email_is_a_failure_with_its_recipient() -> None:
 def test_sent_json_from_a_file_goes_through_the_model(tmp_path: Path) -> None:
     path = tmp_path / "sent.json"
     path.write_text(json.dumps(AFTER_A_SEND_TO_ALL_24), encoding="utf-8")
-    sent = read_sent(path)
+    sent, _problems = read_sent(path)
     assert len(sent) == 24
 
 
