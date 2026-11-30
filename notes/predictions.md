@@ -105,3 +105,16 @@ command. My cases and answers:
 
 And `uv run mailroom.py check <issue file>` prints every problem on its own
 line and exits 1, or prints `OK` and exits 0.
+
+## Step 7 — How long is an emoji?
+
+The next subject starts with an emoji: "👍🏽 Thanks for joining".
+
+My answer, before running anything: a reader **sees 20 characters** — one
+thumbs-up emoji (the 👍 and the skin tone 🏽 render together), a space, and
+"Thanks for joining" (18 letters). Python's `len()` will say **21**, because it
+counts code points and the emoji is two of them (U+1F44D + U+1F3FD).
+
+My decision: **length counts what Python's `len()` counts.** The rule stays
+measurable in code; "what a reader sees" is a judgment call we do not encode.
+I want proof in Python first, then the decision as a test and a rule.
