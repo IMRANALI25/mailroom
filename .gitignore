@@ -1,0 +1,8 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Mailroom's outbox: dry-run plans and send results stay out of git
+outbox/
