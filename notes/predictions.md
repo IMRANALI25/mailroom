@@ -202,4 +202,41 @@ Predictions for `mailroom import data/new-signups.csv --run-date 2026-11-20`
   2026-11-20, field: joined_on
 - Omar (5), Lena (6), Kofi (7), Hana (8): still rejected by shape, as before
 
+## Step 13 — One bad row, 999 good ones
+
+In step 3 one bad date stopped everything with a traceback. For a real list,
+my sorting decision, made first:
+
+**Stop everything** (the program cannot do its job at all):
+
+- **no file** — nothing to read
+- **wrong columns** — no way to know which field is which
+
+Both get one plain sentence, no traceback, exit 2.
+
+**Report and carry on** (the file is readable; these rows have problems):
+
+- **a bad date in one row**
+- **a Gmail address**
+- **an issue with two links** (the check command already works this way:
+  all problems, exit 1)
+
+Every problem carries its **row and field**. `mailroom import` prints all of
+them and exits 1 when there are any, 0 when clean.
+
+My predictions:
+
+- `data/new-signups.csv` with `--run-date 2026-11-20`: **2 good subscribers
+  (Maria, Ines) and 6 problems**
+- a missing file: one sentence like `data/nope.csv does not exist`, exit 2,
+  no traceback
+- a file with wrong columns: one sentence naming the columns we expected,
+  exit 2, no traceback
+- `--strict`: stop at the **first** problem — 1 accepted (Maria), 1 problem
+  (Sara's domain), nothing after
+- the master list `data/subscribers.csv` with the same run date: **24
+  accepted, 0 problems** (I checked: every email is @example.com and nobody
+  joined after 2026-11-20)
+
+
 
