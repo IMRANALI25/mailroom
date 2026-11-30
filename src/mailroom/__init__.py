@@ -3,7 +3,14 @@
 from mailroom.checks import check_issue, check_parsed_issue, check_subject
 from mailroom.dates import next_send, parse_date
 from mailroom.issues import Issue, parse_issue
-from mailroom.sending import MailServer, Refused, email_status, send_one
+from mailroom.sending import (
+    MailServer,
+    Refused,
+    SendError,
+    email_status,
+    no_connection_message,
+    send_one,
+)
 from mailroom.subscribers import (
     RowProblem,
     StopError,
@@ -22,6 +29,7 @@ __all__ = [
     "MailServer",
     "Refused",
     "RowProblem",
+    "SendError",
     "StopError",
     "Subscriber",
     "check_issue",
@@ -33,6 +41,7 @@ __all__ = [
     "joined_in_last_days",
     "joined_since",
     "next_send",
+    "no_connection_message",
     "parse_date",
     "parse_issue",
     "read_subscribers",

@@ -136,10 +136,23 @@ def main() -> None:
             except sending.Refused as error:
                 print(error)
                 sys.exit(2)
+            except httpx.ConnectError:
+                print(sending.no_connection_message(server.url))
+                sys.exit(2)
+            except sending.SendError as error:
+                print(error)
+                sys.exit(1)
             print(f"status {status}, id {email_id}")
             if status == 200:
                 print("the server created the email")
-            _code, email_status_text = sending.email_status(client, email_id)
+            try:
+                _code, email_status_text = sending.email_status(client, email_id)
+            except httpx.ConnectError:
+                print(sending.no_connection_message(server.url))
+                sys.exit(2)
+            except sending.SendError as error:
+                print(error)
+                sys.exit(1)
             print(f"server status: {email_status_text}")
         sys.exit(0)
 

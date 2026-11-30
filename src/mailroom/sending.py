@@ -14,6 +14,33 @@ class Refused(Exception):
     """A guard refused this send before any request was made."""
 
 
+class SendError(Exception):
+    """The server said no. Each status gets its own plain message."""
+
+
+def no_connection_message(url: str) -> str:
+    """What to tell the user when nothing answers on the port."""
+    return (
+        f"the practice server is not running at {url} - "
+        "start it with: npx emulate@0.12.3 start --service resend"
+    )
+
+
+def server_said(response: httpx.Response) -> SendError:
+    """The message for each status, on purpose. A 4xx is never retried."""
+    body = response.json()
+    server_message = body.get("message", response.text)
+    if response.status_code == 422:
+        return SendError(f"the server refused the email (422): {server_message}")
+    if response.status_code == 401:
+        return SendError(
+            f"the server did not accept the key (401): {server_message} - check RESEND_API_KEY"
+        )
+    if response.status_code == 404:
+        return SendError(f"that id is unknown to the server (404): {server_message}")
+    return SendError(f"the server answered {response.status_code}: {server_message}")
+
+
 @dataclass
 class MailServer:
     """Where emails go, and the key that opens the door."""
@@ -55,6 +82,8 @@ def send_one(
         json={"from": FROM_ADDRESS, "to": to, "subject": subject, "text": text},
         headers={"Authorization": f"Bearer {server.key}"},
     )
+    if response.status_code >= 400:
+        raise server_said(response)
     body = response.json()
     return response.status_code, body.get("id", "")
 
@@ -62,5 +91,7 @@ def send_one(
 def email_status(client: httpx.Client, email_id: str) -> tuple[int, str]:
     """GET the email back and read its status field."""
     response = client.get(f"/emails/{email_id}")
+    if response.status_code >= 400:
+        raise server_said(response)
     body = response.json()
     return response.status_code, body.get("status", "")
