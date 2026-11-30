@@ -412,3 +412,23 @@ workflow runs mailroom check on every issue; the check prints
 the merge button. Fixing the subject on the same branch turns the check
 green and the merge unlocks - no person had to look first.
 
+## Step 22 - A reviewer that reads your rules
+
+My decision: which of my AGENTS.md rules can no test catch?
+
+- **Commit and push after every step** - process, outside the code.
+- **I decide the test cases and their answers** - no tool can check who
+  decided; only the history shows it.
+- **Write only with what I have learned** - a judgment about my learning
+  level, not about the code.
+- **Never a real person's email** - the domain rule is tested, but a real
+  person's NAME at example.com is not something code can judge.
+- **Never read today's date inside the logic** - a grep can find
+  date.today, but deciding which reads are legitimate (only the command
+  line) is reading, not matching.
+- **Pass objects around, never raw rows** - design quality; pyright sees
+  types, not intent.
+
+These go first in REVIEW.md. A check catches what can be measured; a
+reviewer catches the rest, if it knows the rules.
+
