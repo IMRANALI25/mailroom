@@ -32,16 +32,16 @@ def main() -> None:
         run_date = dates.parse_date(args.run_date)
 
     if args.command == "subscribers":
-        rows = subscribers.read_subscribers()
-        print(f"Total subscribers: {subscribers.total(rows)}")
-        for group, count in subscribers.count_by_group(rows).items():
+        subscribers_list = subscribers.read_subscribers()
+        print(f"Total subscribers: {subscribers.total(subscribers_list)}")
+        for group, count in subscribers.count_by_group(subscribers_list).items():
             print(f"{group}: {count}")
         if args.since_days is not None:
             start = run_date - dt.timedelta(days=args.since_days)
-            new = dates.joined_in_last_days(rows, args.since_days, run_date)
+            new = subscribers.joined_in_last_days(subscribers_list, args.since_days, run_date)
             print(f"Joined in the last {args.since_days} days (since {start}): {len(new)}")
         if args.since is not None:
-            new = dates.joined_since(rows, dates.parse_date(args.since))
+            new = subscribers.joined_since(subscribers_list, dates.parse_date(args.since))
             print(f"Joined since {args.since}: {len(new)}")
     elif args.command == "next-send":
         print(f"Next send: {dates.next_send(run_date)}")

@@ -23,20 +23,22 @@ def test_consent_count_is_19() -> None:
 
 
 def test_joined_in_last_30_days_is_7() -> None:
-    rows = mailroom.joined_in_last_days(
+    subscribers = mailroom.joined_in_last_days(
         mailroom.read_subscribers(DATA_FILE), days=30, run_date=RUN_DATE
     )
-    assert len(rows) == 7
+    assert len(subscribers) == 7
 
 
 def test_the_30_day_edge_is_inclusive() -> None:
     """Someone who joined on 2026-10-21, exactly 30 days back, counts."""
-    rows = mailroom.joined_in_last_days(
+    subscribers = mailroom.joined_in_last_days(
         mailroom.read_subscribers(DATA_FILE), days=30, run_date=RUN_DATE
     )
-    assert "2026-10-21" in [row["joined_on"] for row in rows]
+    assert dt.date(2026, 10, 21) in [sub.joined_on for sub in subscribers]
 
 
 def test_joined_since_an_exact_date() -> None:
-    rows = mailroom.joined_since(mailroom.read_subscribers(DATA_FILE), dt.date(2026, 10, 1))
-    assert len(rows) == 8
+    subscribers = mailroom.joined_since(
+        mailroom.read_subscribers(DATA_FILE), dt.date(2026, 10, 1)
+    )
+    assert len(subscribers) == 8

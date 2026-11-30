@@ -141,3 +141,15 @@ Prediction: calling `joined_in_last_days` with the text makes Python raise a
 Pyright should name the mistake **before** the code runs, at the call. I want
 the mistake shown first, then type hints everywhere and pyright, and the call
 fixed — not the hint.
+
+## Step 10 — A subscriber is a thing
+
+Rows travel as dictionaries and every check splits the issue text again.
+Making `Subscriber` a dataclass and `Issue` a class, used everywhere.
+
+Prediction for `print(subscriber)` (Ayesha): a dataclass record line —
+`Subscriber(first_name='Ayesha', last_name='Khan', email='ayesha.khan@example.com',
+group='steep-club', joined_on=datetime.date(2026, 3, 2), consent='yes')`.
+A typo like `sub["join_on"]` becomes an attribute error pyright can see.
+
+(Modify, test first) `full_name` on Subscriber: "Ayesha Khan".

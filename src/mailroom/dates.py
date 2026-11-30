@@ -8,20 +8,12 @@ def parse_date(text: str) -> dt.date:
     return dt.date.fromisoformat(text)
 
 
-def joined_in_last_days(
-    rows: list[dict[str, str]], days: int, run_date: dt.date
-) -> list[dict[str, str]]:
-    """The subscribers who joined in the last `days` days before the run date.
+def in_last_days(joined_on: dt.date, days: int, run_date: dt.date) -> bool:
+    """Whether a join date falls in the last `days` days before the run date.
 
     The edge is inclusive: the day exactly `days` back counts.
     """
-    start = run_date - dt.timedelta(days=days)
-    return [row for row in rows if parse_date(row["joined_on"]) >= start]
-
-
-def joined_since(rows: list[dict[str, str]], since: dt.date) -> list[dict[str, str]]:
-    """The subscribers who joined on or after `since`."""
-    return [row for row in rows if parse_date(row["joined_on"]) >= since]
+    return joined_on >= run_date - dt.timedelta(days=days)
 
 
 def next_send(run_date: dt.date) -> dt.date:

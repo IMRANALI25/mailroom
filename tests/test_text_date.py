@@ -2,17 +2,18 @@
 
 import datetime as dt
 
-from mailroom import joined_in_last_days
+from mailroom import Subscriber, joined_in_last_days
 
 
 def test_a_text_run_date_is_refused_before_running() -> None:
     """Pyright refuses this call, so the mistake never reaches the line.
 
-    The teammate's call was: joined_in_last_days(rows, days=30,
+    The teammate's call was: joined_in_last_days(subscribers, days=30,
     run_date="2026-11-20"). The fix is the call, not the hint: hand over a
     real date, parsed once at the edge (the command line).
     """
-    rows = [{"joined_on": "2026-11-01"}]
+    subscribers = [Subscriber("Maya", "Lund", "maya.lund@example.com", "waitlist",
+                               dt.date(2026, 11, 1), "yes")]
     run_date = dt.date.fromisoformat("2026-11-20")
-    new = joined_in_last_days(rows, days=30, run_date=run_date)
+    new = joined_in_last_days(subscribers, days=30, run_date=run_date)
     assert len(new) == 1
