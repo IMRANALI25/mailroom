@@ -30,7 +30,7 @@ class Plan(BaseModel):
     entries: list[PlanEntry]
 
 
-def _entry_text(issue: Issue, first_name: str) -> str:
+def entry_text(issue: Issue, first_name: str) -> str:
     """The issue text with every placeholder filled, Subject line removed."""
     filled = issue.personalize(first_name)
     filled = filled.replace("{{company_address}}", COMPANY_ADDRESS)
@@ -48,7 +48,7 @@ def make_plan(
     if problems:
         return None, problems
     entries = [
-        PlanEntry(to=sub.email, subject=issue.subject or "", text=_entry_text(issue, sub.first_name))
+        PlanEntry(to=sub.email, subject=issue.subject or "", text=entry_text(issue, sub.first_name))
         for sub in subscribers
     ]
     return Plan(run_date=run_date, entries=entries), []

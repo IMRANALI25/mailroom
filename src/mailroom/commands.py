@@ -5,7 +5,9 @@ import datetime as dt
 import sys
 from pathlib import Path
 
-from mailroom import checks, dates, plan, subscribers
+import httpx
+
+from mailroom import checks, dates, issues, plan, sending, subscribers
 
 
 def main() -> None:
@@ -14,7 +16,8 @@ def main() -> None:
         description="Mailroom: Kettlebird Tea's Steep Club newsletter tool.",
     )
     parser.add_argument(
-        "command", choices=["subscribers", "next-send", "check", "import", "send"]
+        "command",
+        choices=["subscribers", "next-send", "check", "import", "send", "send-one"],
     )
     parser.add_argument(
         "file", nargs="?", default=None, help="the file to read: an issue for check, signups for import"
@@ -23,6 +26,9 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="write the plan, send nothing")
     parser.add_argument(
         "--from-plan", action="store_true", help="check outbox/plan.json instead of sending"
+    )
+    parser.add_argument(
+        "--to", type=str, default=None, help="recipient for send-one, e.g. delivered@resend.dev"
     )
     parser.add_argument("--since-days", type=int, default=None)
     parser.add_argument("--since", type=str, default=None, help="an exact date, e.g. 2026-10-01")
@@ -107,6 +113,34 @@ def main() -> None:
             f"Plan written to {plan.PLAN_FILE}: {len(send_plan.entries)} entries "
             f"for {send_plan.run_date}"
         )
+        sys.exit(0)
+    elif args.command == "send-one":
+        if args.file is None:
+            parser.error("send-one needs an issue file")
+        if args.to is None:
+            parser.error("send-one needs --to, e.g. --to delivered@resend.dev")
+        issue = issues.parse_issue(Path(args.file).read_text(encoding="utf-8"))
+        problems = checks.check_parsed_issue(issue)
+        if problems:
+            for problem in problems:
+                print(problem)
+            sys.exit(1)
+        server = sending.MailServer.from_env()
+        first_name = args.to.split("@")[0]
+        text = plan.entry_text(issue, first_name)
+        with httpx.Client(base_url=server.url) as client:
+            try:
+                status, email_id = sending.send_one(
+                    server, client, args.to, issue.subject or "", text
+                )
+            except sending.Refused as error:
+                print(error)
+                sys.exit(2)
+            print(f"status {status}, id {email_id}")
+            if status == 200:
+                print("the server created the email")
+            _code, email_status_text = sending.email_status(client, email_id)
+            print(f"server status: {email_status_text}")
         sys.exit(0)
 
 
