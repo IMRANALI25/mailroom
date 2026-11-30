@@ -3,11 +3,14 @@
 import argparse
 import csv
 import datetime as dt
+import re
 from pathlib import Path
 
 DATA_FILE = Path("data/subscribers.csv")
 GROUPS = ("steep-club", "waitlist", "gift-buyers")
 MAX_SUBJECT = 50
+MAX_PREVIEW = 90
+GREETING = "Hi {{first_name}},"
 
 
 def check_subject(text: str) -> list[str]:
@@ -24,6 +27,76 @@ def check_subject(text: str) -> list[str]:
     if len(subject) > MAX_SUBJECT:
         return [f"subject: too long ({len(subject)} > {MAX_SUBJECT})"]
     return []
+
+
+def _header_value(text: str, header: str) -> tuple[str | None, int]:
+    """The value of a header line like 'Subject:' and its 1-based line number."""
+    for number, line in enumerate(text.splitlines(), start=1):
+        if line.startswith(header):
+            return line[len(header) :].strip(), number
+    return None, 1
+
+
+def _line_of(text: str, needle: str) -> int:
+    """The 1-based line number where needle first appears, or 0."""
+    for number, line in enumerate(text.splitlines(), start=1):
+        if needle in line:
+            return number
+    return 0
+
+
+def _last_line_number(text: str) -> int:
+    numbers = [i for i, line in enumerate(text.splitlines(), start=1) if line.strip()]
+    return numbers[-1] if numbers else 0
+
+
+def check_preview(text: str) -> list[str]:
+    """Rule 2: a preview of 90 characters or fewer."""
+    preview, number = _header_value(text, "Preview:")
+    if preview is None:
+        return [f"preview (line 1): missing"]
+    if preview == "":
+        return [f"preview (line {number}): empty"]
+    if len(preview) > MAX_PREVIEW:
+        return [f"preview (line {number}): too long ({len(preview)} > {MAX_PREVIEW})"]
+    return []
+
+
+def check_greeting(text: str) -> list[str]:
+    """Rule 3: the body greets the reader with Hi {{first_name}},"""
+    number = _line_of(text, GREETING)
+    if number == 0:
+        return ["greeting (line 1): missing the 'Hi {{first_name}},' greeting"]
+    return []
+
+
+def check_links(text: str) -> list[str]:
+    """Rule 4: exactly one link. http:// still counts; {{placeholders}} do not."""
+    markdown = re.findall(r"\[[^\]]*\]\((https?://[^)\s]+)\)", text)
+    without_markdown = re.sub(r"\[[^\]]*\]\([^)]*\)", " ", text)
+    bare = re.findall(r"https?://[^\s)\]]+", without_markdown)
+    links = markdown + bare
+    if len(links) == 1:
+        return []
+    number = _line_of(text, "http://") or _line_of(text, "https://") or 1
+    if len(links) == 0:
+        return [f"link (line {number}): no link, expected exactly one"]
+    return [f"link (line {number}): {len(links)} links, expected exactly one"]
+
+
+def check_footer(text: str) -> list[str]:
+    """Rule 5: the last non-empty line is the footer and contains Unsubscribe:."""
+    number = _last_line_number(text)
+    lines = text.splitlines()
+    footer = lines[number - 1] if number else ""
+    if "Unsubscribe:" not in footer:
+        return [f"footer (line {number}): missing, the last line must contain Unsubscribe:"]
+    return []
+
+
+def check_issue(text: str) -> list[str]:
+    """Every rule in docs/email-rules.md, each problem with its line number."""
+    return check_subject(text) + check_preview(text) + check_greeting(text) + check_links(text) + check_footer(text)
 
 
 def read_subscribers(path: Path = DATA_FILE) -> list[dict[str, str]]:
@@ -84,7 +157,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Mailroom: Kettlebird Tea's Steep Club newsletter tool."
     )
-    parser.add_argument("command", choices=["subscribers", "next-send"])
+    parser.add_argument("command", choices=["subscribers", "next-send", "check"])
+    parser.add_argument("file", nargs="?", default=None, help="the issue file, for check")
     parser.add_argument("--since-days", type=int, default=None)
     parser.add_argument("--since", type=str, default=None, help="an exact date, e.g. 2026-10-01")
     parser.add_argument(
@@ -115,6 +189,16 @@ def main() -> None:
             print(f"Joined since {args.since}: {len(new)}")
     elif args.command == "next-send":
         print(f"Next send: {next_send(run_date)}")
+    elif args.command == "check":
+        if args.file is None:
+            parser.error("check needs an issue file")
+        problems = check_issue(Path(args.file).read_text(encoding="utf-8"))
+        if problems:
+            for problem in problems:
+                print(problem)
+            raise SystemExit(1)
+        print("OK")
+        raise SystemExit(0)
 
 
 if __name__ == "__main__":
