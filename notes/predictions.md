@@ -362,10 +362,24 @@ And without the key, how could a retry send twice? The first request may
 have succeeded but its answer got lost — the retry would be a brand-new
 email. The key is how the server recognizes it.
 
+## Step 19 - Your first pull request
 
+The change: the send also writes outbox/sent.json (each email's id,
+recipient, status), and mailroom report prints how many each group got,
+and any failures.
 
+The files I predict this will touch, decided before any code:
 
+- src/mailroom/report.py - NEW: reads outbox/sent.json through a model
+  (JSON from a file is outside data) and counts
+- src/mailroom/commands.py - the send writes sent.json; a new report
+  command prints the counts
+- tests/test_report.py - NEW: after a send to all 24, the report says
+  8 per group and no failures
+- AGENTS.md - the new rule: every change goes on a branch and arrives
+  as a pull request
 
-
-
+My decision on failures: an entry whose status is not delivered is a
+failure, and the report names its recipient. Per-group counts join each
+recipient back to data/subscribers.csv by email.
 
