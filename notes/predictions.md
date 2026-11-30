@@ -153,3 +153,20 @@ group='steep-club', joined_on=datetime.date(2026, 3, 2), consent='yes')`.
 A typo like `sub["join_on"]` becomes an attribute error pyright can see.
 
 (Modify, test first) `full_name` on Subscriber: "Ayesha Khan".
+
+## Step 11 — Marketing sent a messy file
+
+The model checks each field's **shape**: the email looks like an email, the
+group is one of our three names, the date is a real date, consent is not empty.
+
+My predictions for `data/new-signups.csv` (8 rows), from reading it by hand:
+
+- **accepted: Maria (1), Sara (2), Tom (3), Ines (4)**
+- **rejected: Omar (5)** — "omar at example dot com" is not an email address
+- **rejected: Lena (6)** — group "Gift Buyers" is not one of our three names
+- **rejected: Kofi (7)** — joined_on 2026-02-30 is not a real date
+- **rejected: Hana (8)** — consent is empty
+
+`mailroom import <file>` prints each row as accepted or rejected, with the
+reason. The model replaces the Subscriber dataclass; the shape of each field
+is its job.
