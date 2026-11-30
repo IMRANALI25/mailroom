@@ -338,6 +338,31 @@ My predictions for `mailroom send issues/issue-01.md --run-date 2026-12-07
 --latency 0.3` vs the same with `--at-once 5`: about **7.2 s** one by one,
 about **1.5 s** at once, 24 emails sent both ways, one per subscriber.
 
+## Step 18 — The vendor's own library
+
+My decision first: **will the SDK retry if the server does not answer?**
+My prediction: **no.** It builds the request, waits its timeout, and raises
+once — a retry policy is not part of a thin REST wrapper. I will find its
+timeout in its own source. So the retry is left to us.
+
+Our retry, decided now:
+
+- **retry only what can succeed later**: no connection, a timeout, a 429,
+  and a 5xx. **Never a 4xx** — 422 will fail the same way every time.
+- **at most 3 tries**, waits growing **0.5 s, then 1.0 s**, then give up.
+- **every send carries an idempotency key** made from the issue's subject
+  and the recipient, hashed. Without it, a retry after a lost response
+  would send the email twice: the server can't know the second request is
+  the same email.
+- (Modify) each retry is logged with its try number and wait.
+
+My predictions for the proof against the server: the **same key twice sends
+one email**, and the **same key with another subject gets a 409 Conflict**.
+And without the key, how could a retry send twice? The first request may
+have succeeded but its answer got lost — the retry would be a brand-new
+email. The key is how the server recognizes it.
+
+
 
 
 
