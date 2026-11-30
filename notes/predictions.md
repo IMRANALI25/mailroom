@@ -238,5 +238,36 @@ My predictions:
   accepted, 0 problems** (I checked: every email is @example.com and nobody
   joined after 2026-11-20)
 
+## Step 14 — See the send before it happens
+
+My decisions, before running anything:
+
+- **JSON has no dates, so the run date goes in as ISO text**: `"run_date":
+  "2026-12-07"`. The model reads it back to a real date. I predict handing a
+  date object straight to `json.dumps` raises a `TypeError` — that is exactly
+  why the date travels as text and the model turns it back.
+- **The placeholders fill like this**: `{{first_name}}` becomes each
+  subscriber's first name, `{{company_address}}` becomes `12 Leaf Lane,
+  Portland, OR 97201`, `{{unsubscribe_url}}` becomes
+  `https://kettlebird.example/unsubscribe`.
+- **An entry is one email**: `to`, `subject`, and `text` — the issue text
+  with every placeholder filled, with the `Subject:` line removed (the
+  subject travels in its own field). The entry is what step 15 will send.
+- The check runs **first**: an issue that fails writes no plan.
+
+My predictions for `mailroom send issues/issue-01.md --dry-run
+--run-date 2026-12-07`:
+
+- **24 entries**, one per subscriber, in file order
+- the first entry is **to ayesha.khan@example.com**, its text says
+  **"Hi Ayesha,"**, its subject is "The Steep Club opens Monday"
+- **no `{{...}}` placeholder is left anywhere**
+- an issue with a 51-character subject: problems printed, **no plan written**,
+  exit 1
+- (Modify) `--from-plan` reads the plan back through a model (to is a real
+  email, run_date a real date) and checks the rules again — a subject I edit
+  to 60 characters is **caught**: `subject: too long (60 > 50)`, exit 1
+
+
 
 
