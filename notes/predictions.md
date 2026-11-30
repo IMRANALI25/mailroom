@@ -62,3 +62,13 @@ which CSV row it was: Python only knows the text it was handed.
 
 (Modify) Renaming the column `joined_on` to `joined` should crash with a
 `KeyError: 'joined_on'`, again inside our reading code.
+
+## Step 4 — Real tests
+
+checks.py stops at the first failed assert and keeps growing. Moving to pytest,
+one test per behavior, each named for the behavior.
+
+Prediction: **9 tests** after the move — six for subscribers (total, per-group,
+consent, last-30-days, the inclusive edge, joined-since-an-exact-date) and
+three for dates (next send after 2026-11-20, 2026-12-07, 2026-12-31).
+checks.py is deleted; every old assert survives as a test with the same answer.
