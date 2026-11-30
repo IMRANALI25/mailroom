@@ -4,7 +4,7 @@ import datetime as dt
 import json
 from pathlib import Path
 
-from mailroom.plan import make_plan, read_plan
+from mailroom.plan import Plan, make_plan, read_plan
 from mailroom import read_subscribers
 
 ISSUE_01 = (Path(__file__).resolve().parents[1] / "issues" / "issue-01.md").read_text(
@@ -13,10 +13,17 @@ ISSUE_01 = (Path(__file__).resolve().parents[1] / "issues" / "issue-01.md").read
 SUBSCRIBERS = read_subscribers()
 RUN_DATE = dt.date(2026, 12, 7)
 
-BAD_SUBJECT = "Subject: " + "x" * 51 + "\n\nHi {{first_name}},\n[a](https://kettlebird.example/a)\nUnsubscribe: {{unsubscribe_url}}\n"
+BAD_SUBJECT = (
+    "Subject: " + "x" * 51 + "\n"
+    "Preview: a short preview\n"
+    "\n"
+    "Hi {{first_name}},\n"
+    "[a](https://kettlebird.example/a)\n"
+    "Unsubscribe: {{unsubscribe_url}}\n"
+)
 
 
-def a_plan() -> "object":
+def a_plan() -> Plan:
     plan, _problems = make_plan(ISSUE_01, SUBSCRIBERS, RUN_DATE)
     assert plan is not None
     return plan

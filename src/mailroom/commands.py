@@ -5,7 +5,7 @@ import datetime as dt
 import sys
 from pathlib import Path
 
-from mailroom import checks, dates, subscribers
+from mailroom import checks, dates, plan, subscribers
 
 
 def main() -> None:
@@ -14,12 +14,16 @@ def main() -> None:
         description="Mailroom: Kettlebird Tea's Steep Club newsletter tool.",
     )
     parser.add_argument(
-        "command", choices=["subscribers", "next-send", "check", "import"]
+        "command", choices=["subscribers", "next-send", "check", "import", "send"]
     )
     parser.add_argument(
         "file", nargs="?", default=None, help="the file to read: an issue for check, signups for import"
     )
     parser.add_argument("--strict", action="store_true", help="stop at the first row problem")
+    parser.add_argument("--dry-run", action="store_true", help="write the plan, send nothing")
+    parser.add_argument(
+        "--from-plan", action="store_true", help="check outbox/plan.json instead of sending"
+    )
     parser.add_argument("--since-days", type=int, default=None)
     parser.add_argument("--since", type=str, default=None, help="an exact date, e.g. 2026-10-01")
     parser.add_argument(
@@ -76,6 +80,34 @@ def main() -> None:
             print(f"rejected - row {problem.row}, {problem.field}: {problem.reason}")
         print(f"{len(accepted)} accepted, {len(problems)} rejected")
         sys.exit(1 if problems else 0)
+    elif args.command == "send":
+        if args.from_plan:
+            send_plan, plan_problems = plan.read_plan(plan.PLAN_FILE)
+            if send_plan is None:
+                for problem in plan_problems:
+                    print(problem)
+                sys.exit(1)
+            print(f"Plan OK: {len(send_plan.entries)} entries for {send_plan.run_date}")
+            sys.exit(0)
+        if args.file is None:
+            parser.error("send needs an issue file")
+        if not args.dry_run:
+            parser.error("only --dry-run is implemented so far")
+        issue_text = Path(args.file).read_text(encoding="utf-8")
+        send_plan, plan_problems = plan.make_plan(
+            issue_text, subscribers.read_subscribers(), run_date
+        )
+        if send_plan is None:
+            for problem in plan_problems:
+                print(problem)
+            sys.exit(1)
+        plan.PLAN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        plan.PLAN_FILE.write_text(send_plan.model_dump_json(indent=2) + "\n", encoding="utf-8")
+        print(
+            f"Plan written to {plan.PLAN_FILE}: {len(send_plan.entries)} entries "
+            f"for {send_plan.run_date}"
+        )
+        sys.exit(0)
 
 
 if __name__ == "__main__":
