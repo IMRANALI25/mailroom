@@ -316,6 +316,29 @@ My exit-code decision: the server saying no (422, 404, 401) is a **report** —
 print its message, exit 1. A dead server stops everything — one sentence
 with the start hint, exit 2.
 
+## Step 17 — Twenty-four at once, five at a time
+
+My decision first — 0.3 seconds before each request:
+
+- **one by one: 24 × 0.3 = 7.2 seconds**
+- **five at a time: the 24 emails go in waves of 5 — ceil(24/5) = 5 waves ×
+  0.3 = about 1.5 seconds** (the last wave has only 4, so a hair under)
+- (Modify) **--at-once 1** is the one-by-one send again: about 7.2 s.
+  **--at-once 24** is one wave: about 0.3 s.
+
+While a request waits, the program does nothing for that email — but with
+asyncio, the event loop uses the wait to run the *other* emails. With no
+limit and 10,000 subscribers the program would open 10,000 requests at
+once — a wall of traffic the server (and my own machine) did not agree to.
+So: **send with a limit on how many at once** — a semaphore of `--at-once`,
+and the results come back in the plan's order regardless of who finishes
+first.
+
+My predictions for `mailroom send issues/issue-01.md --run-date 2026-12-07
+--latency 0.3` vs the same with `--at-once 5`: about **7.2 s** one by one,
+about **1.5 s** at once, 24 emails sent both ways, one per subscriber.
+
+
 
 
 
