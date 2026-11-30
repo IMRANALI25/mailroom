@@ -7,6 +7,23 @@ from pathlib import Path
 
 DATA_FILE = Path("data/subscribers.csv")
 GROUPS = ("steep-club", "waitlist", "gift-buyers")
+MAX_SUBJECT = 50
+
+
+def check_subject(text: str) -> list[str]:
+    """Rule 1 of docs/email-rules.md: a subject of 50 characters or fewer."""
+    subject = None
+    for line in text.splitlines():
+        if line.startswith("Subject:"):
+            subject = line[len("Subject:") :].strip()
+            break
+    if subject is None:
+        return ["subject: missing"]
+    if subject == "":
+        return ["subject: empty"]
+    if len(subject) > MAX_SUBJECT:
+        return [f"subject: too long ({len(subject)} > {MAX_SUBJECT})"]
+    return []
 
 
 def read_subscribers(path: Path = DATA_FILE) -> list[dict[str, str]]:

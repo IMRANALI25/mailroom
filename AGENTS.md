@@ -23,3 +23,8 @@ failing, then write the code.
 ## Dates
 
 Never read today's date inside the logic. Pass the run date in.
+
+## Tests
+
+I decide the test cases and their answers. Never change an expected answer to
+make a test pass.
