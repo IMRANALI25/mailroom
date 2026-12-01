@@ -194,7 +194,7 @@ def main() -> None:
         except FileNotFoundError:
             print(f"{report.SENT_FILE} does not exist - run a send first")
             sys.exit(2)
-        counts, failures = report.report_from(sent, subscribers.read_subscribers())
+        counts, failures = report.report_from(sent, subscribers.read_subscribers(roster))
         for group, count in counts.items():
             print(f"{group}: {count}")
         for failure in failures:
