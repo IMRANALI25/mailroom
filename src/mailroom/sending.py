@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from urllib.parse import urlparse
 
 import httpx
+from pydantic import BaseModel, Field
 
 from mailroom.plan import PlanEntry
 
@@ -78,6 +79,45 @@ def require_our_recipient(to: str) -> None:
     domain = to.rsplit("@", 1)[1] if "@" in to else ""
     if domain not in OUR_DOMAINS:
         raise Refused(f"{to} is not ours - recipients must be @example.com or @resend.dev")
+
+
+# The guard a Claude Code hook calls (step 25). One copy of the rule: ours.
+
+GUARD_TOOLS = ("send-email", "send-batch-emails")
+GUARD_FIELDS = ("to", "cc", "bcc")
+
+
+class GuardCall(BaseModel):
+    """One tool call from a hook, read as JSON from standard input."""
+
+    tool_name: str = ""
+    tool_input: dict[str, object] = Field(default_factory=dict)
+
+
+def _addresses(value: object) -> list[str]:
+    """to, cc and bcc each hold one address, or a list of them."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [item for item in value if isinstance(item, str)]
+    return []
+
+
+def guard_tool_call(call: GuardCall) -> list[str]:
+    """Every recipient in the call goes through the recipient rule.
+
+    A tool the guard does not know passes: it carries no recipients.
+    """
+    if call.tool_name not in GUARD_TOOLS:
+        return []
+    problems: list[str] = []
+    for field in GUARD_FIELDS:
+        for address in _addresses(call.tool_input.get(field)):
+            try:
+                require_our_recipient(address)
+            except Refused as error:
+                problems.append(str(error))
+    return problems
 
 
 def send_one(

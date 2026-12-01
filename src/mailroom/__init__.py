@@ -5,10 +5,12 @@ from mailroom.dates import next_send, parse_date
 from mailroom.issues import Issue, parse_issue
 from mailroom.sending import (
     DEFAULT_WAITS,
+    GuardCall,
     MailServer,
     Refused,
     SendError,
     email_status,
+    guard_tool_call,
     idempotency_key,
     no_connection_message,
     send_one,
@@ -42,6 +44,8 @@ __all__ = [
     "count_by_group",
     "count_consent",
     "email_status",
+    "GuardCall",
+    "guard_tool_call",
     "idempotency_key",
     "joined_in_last_days",
     "joined_since",
