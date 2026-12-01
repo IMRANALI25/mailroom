@@ -432,3 +432,26 @@ My decision: which of my AGENTS.md rules can no test catch?
 These go first in REVIEW.md. A check catches what can be measured; a
 reviewer catches the rest, if it knows the rules.
 
+## Step 24 - After the merge
+
+My decisions first:
+
+- **Why the checks let an http:// link through:** the rules only ever
+  *counted* links (my step-6 decision: an http link counts as a link).
+  No rule says what scheme a link must use - so issue-02 with
+  http://kettlebird.example/steep-club has exactly one link, every check
+  passes, CI is green, and the bad merge lands. The checks are honest;
+  the rules were incomplete.
+- **Whose call when an older test disagrees:** mine. The old answer
+  ("an http link counts as a link") stays true; the new rule adds a
+  problem of its own. So my old two-links fixture (one https, one http)
+  now has **two** problems - "2 links, expected exactly one" and
+  "not https" - and I update that expected answer myself, before the
+  rule exists.
+
+My predictions: the revert pull request undoes the bad merge as one
+clean commit (why a revert and not deleting the commit? history stays
+honest - the bad merge is shown, then shown undone; deleting rewrites
+what happened). After the https rule merges, issue-02 fails the check
+with two problems, v1.0.1 exists, and pytest on main is green.
+
