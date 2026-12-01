@@ -1,0 +1,8 @@
+# The files that could do real harm if they were wrong.
+# A change here needs a code owner's approval before it merges.
+#
+# The lab pairs classmates (@my-classmate reviews the sending code);
+# solo, the owner reviews their own risky changes.
+
+src/mailroom/sending.py  @IMRANALI25
+src/mailroom/commands.py @IMRANALI25

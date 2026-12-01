@@ -432,6 +432,22 @@ My decision: which of my AGENTS.md rules can no test catch?
 These go first in REVIEW.md. A check catches what can be measured; a
 reviewer catches the rest, if it knows the rules.
 
+## Step 23 - A person for risky changes
+
+My decision: which files could do real harm if they were wrong?
+
+- **src/mailroom/sending.py** - decides WHO receives mail and carries the
+  key. Wrong here means emailing the wrong people, or leaking the key.
+- **src/mailroom/commands.py** - the send entry points; wrong flags here
+  mean a real send to a real address.
+
+Everything else (an issue's wording, docs, the report) is low risk.
+
+Solo-reality note: the lab pairs classmates; alone, the code owner is
+@IMRANALI25 (me, the repo owner). Protection will require a code owner's
+approval on those paths, with admins allowed to merge so a solo owner can
+still land their own reviewed work.
+
 ## Step 24 - After the merge
 
 My decisions first:
