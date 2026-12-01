@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import httpx
+from pydantic import ValidationError
 
 from mailroom import checks, dates, issues, plan, report, sending, subscribers
 
@@ -28,6 +29,7 @@ def main() -> None:
             "send",
             "send-one",
             "report",
+            "guard",
         ],
     )
     parser.add_argument(
@@ -48,6 +50,12 @@ def main() -> None:
         "--at-once", type=int, default=None, help="send at most this many at a time"
     )
     parser.add_argument("--since-days", type=int, default=None)
+    parser.add_argument(
+        "--subscribers",
+        type=str,
+        default=None,
+        help="path to the subscriber CSV (default: data/subscribers.csv)",
+    )
     parser.add_argument("--since", type=str, default=None, help="an exact date, e.g. 2026-10-01")
     parser.add_argument(
         "--run-date",
@@ -63,8 +71,11 @@ def main() -> None:
     else:
         run_date = dates.parse_date(args.run_date)
 
+    # Every command that reads the roster can be pointed at another file.
+    roster = Path(args.subscribers) if args.subscribers else subscribers.DATA_FILE
+
     if args.command == "subscribers":
-        subscribers_list = subscribers.read_subscribers()
+        subscribers_list = subscribers.read_subscribers(roster)
         print(f"Total subscribers: {subscribers.total(subscribers_list)}")
         for group, count in subscribers.count_by_group(subscribers_list).items():
             print(f"{group}: {count}")
@@ -116,7 +127,7 @@ def main() -> None:
             parser.error("send needs an issue file")
         issue_text = Path(args.file).read_text(encoding="utf-8")
         send_plan, plan_problems = plan.make_plan(
-            issue_text, subscribers.read_subscribers(), run_date
+            issue_text, subscribers.read_subscribers(roster), run_date
         )
         if send_plan is None:
             for problem in plan_problems:
@@ -238,6 +249,17 @@ def main() -> None:
                 sys.exit(1)
             print(f"server status: {email_status_text}")
         sys.exit(0)
+    elif args.command == "guard":
+        raw = sys.stdin.read()
+        try:
+            call = sending.GuardCall.model_validate_json(raw)
+        except ValidationError:
+            print("the hook payload is not JSON the guard can read", file=sys.stderr)
+            sys.exit(2)
+        problems = sending.guard_tool_call(call)
+        for problem in problems:
+            print(problem, file=sys.stderr)
+        sys.exit(2 if problems else 0)
 
 
 if __name__ == "__main__":
