@@ -455,3 +455,37 @@ honest - the bad merge is shown, then shown undone; deleting rewrites
 what happened). After the https rule merges, issue-02 fails the check
 with two problems, v1.0.1 exists, and pytest on main is green.
 
+
+## Step 25 - the guard for Claude Code
+
+*Written before any code.*
+
+A hook sends one tool call as JSON on standard input. Mine will look like:
+
+```json
+{"tool_name": "send-email", "tool_input": {"to": "delivered@resend.dev", "subject": "hi"}}
+```
+
+What the guard must read from it:
+- `tool_name` - only `send-email` and `send-batch-emails` carry recipients.
+  Any other tool (Write, Edit, Bash) is none of the guard's business: exit 0.
+- `tool_input.to`, `tool_input.cc`, `tool_input.bcc` - cc and bcc can be one
+  string or a list. Every address goes through the recipient rule Mailroom
+  already has (`require_our_recipient`). One copy of the rule: Mailroom's,
+  tested. The hook script decides nothing about addresses.
+
+When it refuses: any address outside @example.com and @resend.dev. It prints
+one line per bad address to standard error and exits 2 - the code Claude Code
+reads as "block this tool call and show the reason". Everything else exits 0.
+
+Exit codes I predict: 0 means allowed (our addresses, or a tool the guard
+does not know). 2 means blocked, with reasons on stderr. No exit 1 here: the
+guard is a yes/no gate, not report-and-carry-on.
+
+Where the rule lives after this step: still in sending.py, now called from
+two places - the send itself, before any request, and the new guard for the
+studio. The hook keeps no copy.
+
+`--subscribers`: every command that reads the roster (subscribers, send,
+report) gets the flag so the studio can point at its own file without
+copying mine. `read_subscribers` already takes a path; this is wiring only.
