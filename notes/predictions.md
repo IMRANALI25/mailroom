@@ -489,3 +489,30 @@ studio. The hook keeps no copy.
 `--subscribers`: every command that reads the roster (subscribers, send,
 report) gets the flag so the studio can point at its own file without
 copying mine. `read_subscribers` already takes a path; this is wiring only.
+
+
+## Step 26 - Mailroom guards the studio
+
+*Written before any code.*
+
+I ask the studio's Claude for an email with a 56-character subject. Who
+notices first? Mailroom - the moment the file is saved. The PostToolUse hook
+runs `mailroom check` on every email under campaigns/, so the problem comes
+back with the very tool call that wrote it. Claude may shorten the subject on
+its own first, because the studio's CLAUDE.md tells it the rule - but that is
+Claude choosing to comply, not a check. The check is Mailroom's.
+
+And if I insist - "use exactly this subject, do not shorten it"? Claude writes
+it, the hook still exits 2 with the problem, and Claude must stop and ask me.
+It cannot go around the hook: a hook is not advice, it is the tool call
+failing. My prediction: with the rule in its CLAUDE.md Claude will shorten it
+the first time; when I insist, Claude writes it anyway because I am the
+principal, then reports Mailroom's problem and asks how to proceed.
+
+Who owns which rule after this step: the fixed rules (lengths, greeting,
+footer, one link, https, recipients) are checked by Mailroom's code. The
+judgment calls (does this preview say something new? is this tone right?)
+stay with Claude reading. The studio's CLAUDE.md says exactly that.
+
+Install: `uv tool install git+https://github.com/IMRANALI25/mailroom@v1.1` -
+the studio runs the released tool, not my working copy.
