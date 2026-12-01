@@ -33,14 +33,20 @@ def test_a_body_without_the_first_name_placeholder_is_a_problem() -> None:
     assert "greeting" in problems[0]
 
 
-def test_two_links_is_one_problem() -> None:
+def test_two_links_where_one_is_http_is_two_problems() -> None:
+    """Rule 7 (step 24): an http link is a problem of its own.
+
+    My call, not the tool's: the old answer ("an http link counts as a
+    link") stays true, and the new rule adds its own problem.
+    """
     text = (
         "Subject: hi\nPreview: p\n\nHi {{first_name}},\n\n"
         "[one](https://a.example) and [two](http://b.example)\n\nUnsubscribe: x\n"
     )
     problems = check_issue(text)
-    assert len(problems) == 1
-    assert "link" in problems[0]
+    assert len(problems) == 2
+    assert any("2 links" in problem for problem in problems)
+    assert any("not https" in problem for problem in problems)
 
 
 def test_no_footer_and_no_greeting_is_two_problems() -> None:
