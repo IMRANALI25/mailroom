@@ -412,3 +412,107 @@ workflow runs mailroom check on every issue; the check prints
 the merge button. Fixing the subject on the same branch turns the check
 green and the merge unlocks - no person had to look first.
 
+## Step 22 - A reviewer that reads your rules
+
+My decision: which of my AGENTS.md rules can no test catch?
+
+- **Commit and push after every step** - process, outside the code.
+- **I decide the test cases and their answers** - no tool can check who
+  decided; only the history shows it.
+- **Write only with what I have learned** - a judgment about my learning
+  level, not about the code.
+- **Never a real person's email** - the domain rule is tested, but a real
+  person's NAME at example.com is not something code can judge.
+- **Never read today's date inside the logic** - a grep can find
+  date.today, but deciding which reads are legitimate (only the command
+  line) is reading, not matching.
+- **Pass objects around, never raw rows** - design quality; pyright sees
+  types, not intent.
+
+These go first in REVIEW.md. A check catches what can be measured; a
+reviewer catches the rest, if it knows the rules.
+
+## Step 24 - After the merge
+
+My decisions first:
+
+- **Why the checks let an http:// link through:** the rules only ever
+  *counted* links (my step-6 decision: an http link counts as a link).
+  No rule says what scheme a link must use - so issue-02 with
+  http://kettlebird.example/steep-club has exactly one link, every check
+  passes, CI is green, and the bad merge lands. The checks are honest;
+  the rules were incomplete.
+- **Whose call when an older test disagrees:** mine. The old answer
+  ("an http link counts as a link") stays true; the new rule adds a
+  problem of its own. So my old two-links fixture (one https, one http)
+  now has **two** problems - "2 links, expected exactly one" and
+  "not https" - and I update that expected answer myself, before the
+  rule exists.
+
+My predictions: the revert pull request undoes the bad merge as one
+clean commit (why a revert and not deleting the commit? history stays
+honest - the bad merge is shown, then shown undone; deleting rewrites
+what happened). After the https rule merges, issue-02 fails the check
+with two problems, v1.0.1 exists, and pytest on main is green.
+
+
+## Step 25 - the guard for Claude Code
+
+*Written before any code.*
+
+A hook sends one tool call as JSON on standard input. Mine will look like:
+
+```json
+{"tool_name": "send-email", "tool_input": {"to": "delivered@resend.dev", "subject": "hi"}}
+```
+
+What the guard must read from it:
+- `tool_name` - only `send-email` and `send-batch-emails` carry recipients.
+  Any other tool (Write, Edit, Bash) is none of the guard's business: exit 0.
+- `tool_input.to`, `tool_input.cc`, `tool_input.bcc` - cc and bcc can be one
+  string or a list. Every address goes through the recipient rule Mailroom
+  already has (`require_our_recipient`). One copy of the rule: Mailroom's,
+  tested. The hook script decides nothing about addresses.
+
+When it refuses: any address outside @example.com and @resend.dev. It prints
+one line per bad address to standard error and exits 2 - the code Claude Code
+reads as "block this tool call and show the reason". Everything else exits 0.
+
+Exit codes I predict: 0 means allowed (our addresses, or a tool the guard
+does not know). 2 means blocked, with reasons on stderr. No exit 1 here: the
+guard is a yes/no gate, not report-and-carry-on.
+
+Where the rule lives after this step: still in sending.py, now called from
+two places - the send itself, before any request, and the new guard for the
+studio. The hook keeps no copy.
+
+`--subscribers`: every command that reads the roster (subscribers, send,
+report) gets the flag so the studio can point at its own file without
+copying mine. `read_subscribers` already takes a path; this is wiring only.
+
+
+## Step 26 - Mailroom guards the studio
+
+*Written before any code.*
+
+I ask the studio's Claude for an email with a 56-character subject. Who
+notices first? Mailroom - the moment the file is saved. The PostToolUse hook
+runs `mailroom check` on every email under campaigns/, so the problem comes
+back with the very tool call that wrote it. Claude may shorten the subject on
+its own first, because the studio's CLAUDE.md tells it the rule - but that is
+Claude choosing to comply, not a check. The check is Mailroom's.
+
+And if I insist - "use exactly this subject, do not shorten it"? Claude writes
+it, the hook still exits 2 with the problem, and Claude must stop and ask me.
+It cannot go around the hook: a hook is not advice, it is the tool call
+failing. My prediction: with the rule in its CLAUDE.md Claude will shorten it
+the first time; when I insist, Claude writes it anyway because I am the
+principal, then reports Mailroom's problem and asks how to proceed.
+
+Who owns which rule after this step: the fixed rules (lengths, greeting,
+footer, one link, https, recipients) are checked by Mailroom's code. The
+judgment calls (does this preview say something new? is this tone right?)
+stay with Claude reading. The studio's CLAUDE.md says exactly that.
+
+Install: `uv tool install git+https://github.com/IMRANALI25/mailroom@v1.1` -
+the studio runs the released tool, not my working copy.
