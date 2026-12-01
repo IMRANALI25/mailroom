@@ -47,14 +47,24 @@ def check_greeting(issue: Issue) -> list[str]:
 
 
 def check_links(issue: Issue) -> list[str]:
-    """Rule 4: exactly one link. http:// still counts; {{placeholders}} do not."""
+    """Rule 4: exactly one link. Rule 7 (step 24): every link is https://.
+
+    An http link is a problem of its own, even when the count is fine.
+    A {{placeholder}} is not a link.
+    """
     links = issue.links
-    if len(links) == 1:
-        return []
     number = issues.line_of(issue.text, "http") or 1
     if len(links) == 0:
         return [f"link (line {number}): no link, expected exactly one"]
-    return [f"link (line {number}): {len(links)} links, expected exactly one"]
+    problems = (
+        []
+        if len(links) == 1
+        else [f"link (line {number}): {len(links)} links, expected exactly one"]
+    )
+    for url in links:
+        if not url.startswith("https://"):
+            problems.append(f"link (line {number}): not https: {url}")
+    return problems
 
 
 def check_footer(issue: Issue) -> list[str]:

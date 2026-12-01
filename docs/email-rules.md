@@ -17,5 +17,9 @@ problem per broken rule, with the line number.
    measures an exact repeat (the preview text is the subject's text); a
    paraphrase is for the reviewer, not this check.
 
-*(Added at step 24, v1.0.1: rule 7 — every link must be `https://`. An
-`http://` link is a problem of its own.)*
+*(Added at step 24, v1.0.1: rule 7 — every link must be `https://`. An `http://`
+link is a problem of its own, even when there is exactly one link. This rule
+exists because issue-02 merged with an `http://` link: the count check passed,
+and only a person noticed.)*
+
+7. **https only.** Every link in the issue starts `https://`.
