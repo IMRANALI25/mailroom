@@ -206,6 +206,14 @@ async def send_one_async(
     raise SendError("the server never answered")  # pragma: no cover - loop always returns
 
 
+async def email_status_async(client: httpx.AsyncClient, email_id: str) -> str:
+    """GET the email back and read its status field (async twin)."""
+    response = await client.get(f"/emails/{email_id}")
+    if response.status_code >= 400:
+        raise server_said(response)
+    return response.json().get("status", "")
+
+
 async def send_plan(
     server: MailServer,
     client: httpx.AsyncClient,
