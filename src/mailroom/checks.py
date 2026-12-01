@@ -1,4 +1,4 @@
-"""The five rules in docs/email-rules.md, as checks. They read an Issue."""
+"""The rules in docs/email-rules.md, as checks. They read an Issue."""
 
 from mailroom import issues
 from mailroom.issues import Issue
@@ -21,7 +21,11 @@ def check_subject(issue: Issue) -> list[str]:
 
 
 def check_preview(issue: Issue) -> list[str]:
-    """Rule 2: a preview of 90 characters or fewer."""
+    """Rule 2: a preview of 90 characters or fewer, and never the subject again.
+
+    Rule 6: the preview must not repeat the subject. The tests catch an
+    exact repeat; only a person can catch a paraphrase.
+    """
     preview = issue.preview
     if preview is None:
         return ["preview (line 1): missing"]
@@ -29,6 +33,8 @@ def check_preview(issue: Issue) -> list[str]:
         return [f"preview (line {issue.preview_line}): empty"]
     if len(preview) > MAX_PREVIEW:
         return [f"preview (line {issue.preview_line}): too long ({len(preview)} > {MAX_PREVIEW})"]
+    if issue.subject is not None and preview == issue.subject:
+        return [f"preview (line {issue.preview_line}): repeats the subject"]
     return []
 
 

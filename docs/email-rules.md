@@ -1,6 +1,6 @@
 # Email rules
 
-Every issue Mailroom sends must follow these five rules. The check prints one
+Every issue Mailroom sends must follow these rules. The check prints one
 problem per broken rule, with the line number.
 
 1. **Subject.** There is a `Subject:` line, and it is 50 characters or fewer.
@@ -13,3 +13,9 @@ problem per broken rule, with the line number.
    address. The `{{unsubscribe_url}}` placeholder is not a link.
 5. **Footer.** The last non-empty line of the body is the footer: it contains
    `Unsubscribe:`.
+6. **Preview, again.** The preview must not repeat the subject. The rule
+   measures an exact repeat (the preview text is the subject's text); a
+   paraphrase is for the reviewer, not this check.
+
+*(Added at step 24, v1.0.1: rule 7 — every link must be `https://`. An
+`http://` link is a problem of its own.)*
