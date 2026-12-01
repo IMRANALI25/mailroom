@@ -1,0 +1,32 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Tests
+        run: uv run pytest
+
+      - name: Types
+        run: uv run pyright
+
+      - name: Email rules
+        run: |
+          for issue in issues/*.md; do
+            echo "checking $issue"
+            uv run mailroom check "$issue"
+          done

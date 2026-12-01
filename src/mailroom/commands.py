@@ -3,13 +3,14 @@
 import argparse
 import asyncio
 import datetime as dt
+import json
 import sys
 import time
 from pathlib import Path
 
 import httpx
 
-from mailroom import checks, dates, issues, plan, sending, subscribers
+from mailroom import checks, dates, issues, plan, report, sending, subscribers
 
 
 def main() -> None:
@@ -19,7 +20,15 @@ def main() -> None:
     )
     parser.add_argument(
         "command",
-        choices=["subscribers", "next-send", "check", "import", "send", "send-one"],
+        choices=[
+            "subscribers",
+            "next-send",
+            "check",
+            "import",
+            "send",
+            "send-one",
+            "report",
+        ],
     )
     parser.add_argument(
         "file", nargs="?", default=None, help="the file to read: an issue for check, signups for import"
@@ -126,9 +135,9 @@ def main() -> None:
         server = sending.MailServer.from_env()
         started = time.monotonic()
 
-        async def run() -> list[str]:
+        async def run() -> list[dict]:
             async with httpx.AsyncClient(base_url=server.url) as client:
-                return await sending.send_plan(
+                email_ids = await sending.send_plan(
                     server,
                     client,
                     send_plan.entries,
@@ -136,9 +145,19 @@ def main() -> None:
                     at_once=args.at_once or 0,
                     log=lambda entry: print(f"retry {entry[0]}: waiting {entry[1]}s"),
                 )
+                statuses = [
+                    await sending.email_status_async(client, email_id)
+                    for email_id in email_ids
+                ]
+                return [
+                    {"id": email_id, "to": entry.to, "status": status}
+                    for email_id, entry, status in zip(
+                        email_ids, send_plan.entries, statuses
+                    )
+                ]
 
         try:
-            email_ids = asyncio.run(run())
+            records = asyncio.run(run())
         except sending.Refused as error:
             print(error)
             sys.exit(2)
@@ -149,7 +168,28 @@ def main() -> None:
             print(error)
             sys.exit(1)
         took = time.monotonic() - started
-        print(f"sent {len(email_ids)} emails in {took:.1f}s")
+        report.SENT_FILE.parent.mkdir(parents=True, exist_ok=True)
+        report.SENT_FILE.write_text(
+            json.dumps(records, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        print(f"sent {len(records)} emails in {took:.1f}s, receipt in {report.SENT_FILE}")
+        sys.exit(0)
+    elif args.command == "report":
+        try:
+            sent, _problems = report.read_sent(report.SENT_FILE)
+        except subscribers.StopError as error:
+            print(error)
+            sys.exit(2)
+        except FileNotFoundError:
+            print(f"{report.SENT_FILE} does not exist - run a send first")
+            sys.exit(2)
+        counts, failures = report.report_from(sent, subscribers.read_subscribers())
+        for group, count in counts.items():
+            print(f"{group}: {count}")
+        for failure in failures:
+            print(f"failed: {failure}")
+        if not failures:
+            print("no failures")
         sys.exit(0)
     elif args.command == "send-one":
         if args.file is None:
